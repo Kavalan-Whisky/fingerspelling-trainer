@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASL 指拼練習｜Fingerspelling Trainer</title>
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--ink:#22262e;--mut:#6a707c;--acc:#0f766e;--acc2:#b45309;--line:#e3ded2;--ok:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC",sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+header{background:#134e4a;color:#ecfdf5;padding:22px 16px 16px;text-align:center}
+header h1{margin:0;font-size:1.55rem}
+header p{margin:6px auto 0;max-width:640px;font-size:.92rem;opacity:.92}
+main{max-width:880px;margin:0 auto;padding:14px 12px 30px}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+nav.tabs button{flex:1 1 22%;padding:10px 4px;border:1px solid var(--line);background:var(--card);border-radius:10px;font-size:.95rem;cursor:pointer;color:var(--ink)}
+nav.tabs button.on{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
+section.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:none}
+section.panel.on{display:block}
+h2{margin:0 0 8px;font-size:1.15rem}
+.note{color:var(--mut);font-size:.88rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;margin-top:10px}
+.cell{border:1px solid var(--line);border-radius:10px;background:#fffdf7;padding:6px 2px 4px;text-align:center;cursor:pointer}
+.cell:hover{border-color:var(--acc)}
+.cell b{font-size:1.05rem}
+.cell svg{width:56px;height:62px;display:block;margin:0 auto}
+.detail{display:flex;gap:16px;flex-wrap:wrap;align-items:center;background:#f0fdfa;border:1px solid #ccfbf1;border-radius:12px;padding:14px;margin-top:12px}
+.detail svg{width:170px;height:190px;flex:0 0 auto}
+.detail .big{font-size:2.2rem;font-weight:800;line-height:1}
+button.act{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-size:1rem;cursor:pointer}
+button.ghost{background:#fff;color:var(--acc);border:1px solid var(--acc);border-radius:10px;padding:9px 16px;font-size:1rem;cursor:pointer}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;max-width:420px}
+.opts button{padding:14px;font-size:1.3rem;font-weight:700;border:1px solid var(--line);border-radius:12px;background:#fffdf7;cursor:pointer}
+.opts button.right{background:#dcfce7;border-color:var(--ok)}
+.opts button.wrong{background:#fee2e2;border-color:var(--bad)}
+.stage{text-align:center}
+.stage svg{width:min(240px,70vw);height:auto}
+.score{display:flex;gap:18px;flex-wrap:wrap;font-size:.95rem;margin:8px 0}
+.score b{color:var(--acc);font-size:1.1rem}
+input[type=text]{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font-size:1.05rem;text-transform:uppercase}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.letters{font-size:1.6rem;letter-spacing:.35em;font-weight:700;text-align:center;margin:8px 0;word-break:break-all}
+.letters span{opacity:.35}
+.letters span.cur{opacity:1;color:var(--acc2);text-decoration:underline}
+.letters span.done{opacity:.85}
+input[type=range]{flex:1;min-width:140px}
+.feedback{min-height:1.6em;font-weight:700;margin-top:8px}
+.feedback.ok{color:var(--ok)}.feedback.bad{color:var(--bad)}
+footer{max-width:880px;margin:0 auto;padding:0 16px 34px;color:var(--mut);font-size:.85rem}
+.warn{background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;font-size:.9rem;margin-top:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>🤟 ASL 指拼練習</h1>
+<p>美國手語（American Sign Language, ASL）字母指拼（fingerspelling）訓練：認識手形、看手形選字母、拼單字、接收練習。</p>
+</header>
+<main>
+<nav class="tabs" id="tabs">
+<button data-tab="learn" class="on">📖 學習</button>
+<button data-tab="quiz">❓ 測驗</button>
+<button data-tab="spell">🔤 拼單字</button>
+<button data-tab="receive">👀 接收練習</button>
+</nav>
+
+<section class="panel on" id="panel-learn">
+<h2>字母與數字手形一覽</h2>
+<p class="note">下圖為程式繪製的<strong>簡化示意圖</strong>（schematic），不是照片，也無法呈現真實手部的立體角度與細節；請配合文字說明理解手形，並以真人示範或正式教材為準。點任一格看放大說明。</p>
+<div class="grid" id="learnGrid"></div>
+<div class="detail" id="detail"></div>
+</section>
+
+<section class="panel" id="panel-quiz">
+<h2>看手形，選字母</h2>
+<div class="score"><span>得分 <b id="qScore">0</b></span><span>答對 <b id="qRight">0</b> / <b id="qTotal">0</b></span><span>連勝 <b id="qStreak">0</b></span><span>最佳連勝 <b id="qBest">0</b></span></div>
+<div class="stage" id="quizStage"></div>
+<div class="opts" id="quizOpts" style="margin-left:auto;margin-right:auto"></div>
+<p class="feedback" id="quizFb" style="text-align:center"></p>
+<div class="row" style="justify-content:center"><button class="act" id="btnQuizNext">下一題</button></div>
+</section>
+
+<section class="panel" id="panel-spell">
+<h2>輸入單字，看指拼動畫</h2>
+<p class="note">輸入英文單字（A–Z、0–9，空白會停頓），逐一播放每個字母的手形示意圖。</p>
+<input type="text" id="spellInput" value="HELLO" maxlength="40" autocomplete="off" aria-label="要拼的單字">
+<div class="letters" id="spellLetters"></div>
+<div class="stage" id="spellStage"></div>
+<div class="row">
+<button class="act" id="btnSpellPlay">▶ 播放</button>
+<button class="ghost" id="btnSpellStep">單步 →</button>
+<label for="spellSpeed">速度</label>
+<input type="range" id="spellSpeed" min="300" max="2000" step="100" value="900">
+<span id="spellSpeedVal">每字 0.9 秒</span>
+</div>
+</section>
+
+<section class="panel" id="panel-receive">
+<h2>接收練習：看完拼字，寫下你看到的單字</h2>
+<p class="note">按下開始後，隨機單字會逐字以手形閃現（不顯示字母）；看完後輸入你認為的單字。</p>
+<div class="score"><span>得分 <b id="rScore">0</b></span><span>答對 <b id="rRight">0</b> / <b id="rTotal">0</b></span><span>連勝 <b id="rStreak">0</b></span></div>
+<div class="stage" id="recvStage"></div>
+<div class="row">
+<button class="act" id="btnRecvStart">開始（隨機單字）</button>
+<label for="recvSpeed">速度</label>
+<input type="range" id="recvSpeed" min="300" max="2000" step="100" value="800">
+<span id="recvSpeedVal">每字 0.8 秒</span>
+</div>
+<div class="row">
+<input type="text" id="recvInput" placeholder="輸入你看到的單字" autocomplete="off" aria-label="你的答案" style="flex:1;min-width:160px">
+<button class="act" id="btnRecvCheck">送出</button>
+</div>
+<p class="feedback" id="recvFb"></p>
+</section>
+
+<div class="warn">⚠️ <strong>重要：這是美國手語（ASL）的指拼字母。</strong>台灣手語（台灣手語／TSL）的指拼與手形系統與 ASL 不同（例如台灣手語有自己的注音式指拼與數字手形），本頁內容不能直接當作台灣手語使用。若想學台灣手語，請找台灣的聾人社群、協會或正式課程。</div>
+</main>
+<footer>
+<p><strong>免責聲明：</strong>本頁為教育與練習用途的免費工具，手形圖為簡化示意圖，可能與真實手形有出入，不構成語言教學認證或專業建議。指拼只是手語的一小部分（多用於專有名詞與借詞），完整的手語包含手勢、位置、方向、表情與身體語言；學習手語最好的方式是向聾人教師與社群學習。所有練習都在你的瀏覽器本機進行，不上傳任何資料；分數僅存在本機 localStorage。</p>
+</footer>
+<script>
+"use strict";
+/* ---------- handshape data ----------
+   fingers: [index,middle,ring,pinky] states:
+     up = extended straight, fold = folded down, curl = curled (C-like),
+     bent = bent at knuckle (hook), half = half-extended
+   thumb: side | front | out | touch | between | under | across | up | palm
+   spread: 0 together .. 1 wide; rot: whole-hand rotation deg (clockwise);
+   cross: index/middle crossed; motion: "J" | "Z" | null (drawn arrow)   */
+var SIGNS = {
+A:{f:["fold","fold","fold","fold"],t:"side",d:"四指握拳，拇指貼在拳頭側邊、指尖朝上。"},
+B:{f:["up","up","up","up"],t:"palm",spread:0,d:"四指併攏伸直朝上，拇指折入掌心。"},
+C:{f:["curl","curl","curl","curl"],t:"curl",d:"手指與拇指彎曲相對，整隻手呈 C 形弧度。"},
+D:{f:["up","curl","curl","curl"],t:"touch",d:"食指伸直朝上，其餘三指指尖與拇指相觸成小圈。"},
+E:{f:["curl","curl","curl","curl"],t:"under",d:"四指緊緊蜷曲，指尖壓向掌心，拇指在下方托住。"},
+F:{f:["curl","up","up","up"],t:"touch",spread:.5,d:"食指與拇指相觸成圈，其餘三指伸直張開朝上。"},
+G:{f:["up","fold","fold","fold"],t:"side",rot:90,d:"食指伸出指向側邊（水平），其餘手指握起，拇指貼側。"},
+H:{f:["up","up","fold","fold"],t:"palm",rot:90,spread:0,d:"食指與中指併攏伸出指向側邊（水平），其餘握起。"},
+I:{f:["fold","fold","fold","up"],t:"front",d:"握拳，只伸出小指朝上。"},
+J:{f:["fold","fold","fold","up"],t:"front",motion:"J",d:"先做 I（小指朝上），再以小指畫出 J 的勾形軌跡。"},
+K:{f:["up","up","fold","fold"],t:"between",spread:.6,d:"食指與中指張開成 V，拇指指尖抵在兩指之間。"},
+L:{f:["up","fold","fold","fold"],t:"out",d:"食指朝上、拇指水平伸出，兩者成 L 形直角。"},
+M:{f:["fold","fold","fold","fold"],t:"under3",d:"拇指塞在食指、中指、無名指三指之下，握成拳。"},
+N:{f:["fold","fold","fold","fold"],t:"under2",d:"拇指塞在食指與中指兩指之下，握成拳。"},
+O:{f:["curl","curl","curl","curl"],t:"touch",d:"四指彎曲、指尖與拇指相觸，整隻手成 O 形圈。"},
+P:{f:["up","up","fold","fold"],t:"between",spread:.6,rot:180,d:"像 K（V 形＋拇指在中間），但手腕翻轉、手指朝下。"},
+Q:{f:["up","fold","fold","fold"],t:"side",rot:180,d:"像 G（食指伸出），但手腕翻轉、食指朝下。"},
+R:{f:["up","up","fold","fold"],t:"palm",cross:true,d:"食指與中指伸直朝上並互相交叉，其餘握起。"},
+S:{f:["fold","fold","fold","fold"],t:"across",d:"握拳，拇指橫壓在食指與中指的指節前方。"},
+T:{f:["fold","fold","fold","fold"],t:"between",d:"握拳，拇指指尖從食指與中指之間探出。"},
+U:{f:["up","up","fold","fold"],t:"palm",spread:0,d:"食指與中指併攏伸直朝上，其餘握起。"},
+V:{f:["up","up","fold","fold"],t:"palm",spread:.8,d:"食指與中指張開成 V 形朝上，其餘握起。"},
+W:{f:["up","up","up","fold"],t:"palm",spread:.7,d:"食指、中指、無名指三指張開伸直朝上，小指與拇指相扣。"},
+X:{f:["bent","fold","fold","fold"],t:"front",d:"握拳，食指彎曲成鉤狀（像數字 1 的彎鉤）。"},
+Y:{f:["fold","fold","fold","up"],t:"out",d:"拇指與小指伸出，其餘三指握起。"},
+Z:{f:["up","fold","fold","fold"],t:"front",motion:"Z",d:"食指伸出，在空中畫出 Z 的折線軌跡。"},
+"0":{f:["curl","curl","curl","curl"],t:"touch",d:"數字 0：四指與拇指成 O 形（同字母 O）。"},
+"1":{f:["up","fold","fold","fold"],t:"front",d:"數字 1：食指伸直朝上（掌心朝外），其餘握起。"},
+"2":{f:["up","up","fold","fold"],t:"palm",spread:.8,d:"數字 2：食指與中指張開成 V（同字母 V）。"},
+"3":{f:["up","up","fold","fold"],t:"out",spread:.6,d:"數字 3：拇指、食指、中指三指伸出張開。"},
+"4":{f:["up","up","up","up"],t:"palm",spread:.6,d:"數字 4：四指張開伸直朝上，拇指折入掌心。"},
+"5":{f:["up","up","up","up"],t:"out",spread:.8,d:"數字 5：五指全部張開伸直（像 B 加拇指伸出）。"},
+"6":{f:["up","up","up","curl"],t:"touch",spread:.5,d:"數字 6：小指指尖與拇指相觸，其餘三指伸直。"},
+"7":{f:["up","up","curl","up"],t:"touch",spread:.5,d:"數字 7：無名指指尖與拇指相觸，其餘三指伸直。"},
+"8":{f:["up","curl","up","up"],t:"touch",spread:.5,d:"數字 8：中指指尖與拇指相觸，其餘三指伸直。"},
+"9":{f:["curl","up","up","up"],t:"touch",spread:.5,d:"數字 9：食指指尖與拇指相觸成圈，其餘三指伸直（同 F）。"}
+};
+var LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+var NUMBERS = "0123456789".split("");
+var WORDS = ["CAT","DOG","SUN","MOON","STAR","BOOK","FISH","BIRD","TREE","RAIN","SNOW","WIND","FIRE","LOVE","HOME","FRIEND","HAPPY","WATER","APPLE","MUSIC","LIGHT","DANCE","SMILE","OCEAN","RIVER","HORSE","PIZZA","COFFEE","SCHOOL","FAMILY","SUMMER","WINTER","GARDEN","YELLOW","PURPLE","ORANGE","MONKEY","TURTLE","BANANA","GUITAR"];
+
+/* ---------- SVG schematic renderer ---------- */
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function handSVG(ch, opts){
+  opts = opts||{};
+  var s = SIGNS[ch];
+  if(!s) return '<svg viewBox="0 0 200 220" role="img" aria-label="空白"><text x="100" y="115" text-anchor="middle" font-size="42" fill="#9ca3af">·</text></svg>';
+  var skin="#f2c79b", line="#8a5a2b", shade="#e0aa72";
+  var parts=[];
+  /* knuckle x positions for index..pinky, finger lengths */
+  var kx=[72,94,116,136], flen=[74,84,78,60], fw=17;
+  var spread = (s.spread==null? .25 : s.spread);
+  var angles=[-16,-5,6,16].map(function(a){return a*spread;});
+  if(s.cross){ angles[0]=13; angles[1]=-13; }
+  var i, st, x, y=118, len;
+  var fingers="";
+  for(i=0;i<4;i++){
+    st=s.f[i]; x=kx[i]; len=flen[i];
+    var g='<g transform="rotate('+angles[i]+' '+x+' '+y+')">';
+    if(st==="up"){
+      g+='<rect x="'+(x-fw/2)+'" y="'+(y-len)+'" width="'+fw+'" height="'+(len+16)+'" rx="8" fill="'+skin+'" stroke="'+line+'" stroke-width="2.5"/>';
+      g+='<line x1="'+(x-fw/2+3)+'" y1="'+(y-len*.55)+'" x2="'+(x+fw/2-3)+'" y2="'+(y-len*.55)+'" stroke="'+shade+'" stroke-width="2"/>';
+    }else if(st==="fold"){
+      g+='<rect x="'+(x-fw/2)+'" y="'+(y-24)+'" width="'+fw+'" height="38" rx="8" fill="'+shade+'" stroke="'+line+'" stroke-width="2.5"/>';
+      g+='<path d="M '+(x-fw/2+2)+' '+(y-6)+' Q '+x+' '+(y+6)+' '+(x+fw/2-2)+' '+(y-6)+'" fill="none" stroke="'+line+'" stroke-width="2"/>';
+    }else if(st==="curl"){
+      var cl=len*.72;
+      g+='<path d="M '+(x-fw/2)+' '+(y+12)+' L '+(x-fw/2)+' '+(y-cl+18)+' Q '+(x-fw/2)+' '+(y-cl)+' '+x+' '+(y-cl)+' Q '+(x+fw/2+4)+' '+(y-cl+2)+' '+(x+fw/2+2)+' '+(y-cl+26)+' L '+(x+fw/2)+' '+(y+12)+' Z" fill="'+skin+'" stroke="'+line+'" stroke-width="2.5"/>';
+    }else if(st==="bent"){
+      g+='<rect x="'+(x-fw/2)+'" y="'+(y-40)+'" width="'+fw+'" height="54" rx="8" fill="'+skin+'" stroke="'+line+'" stroke-width="2.5"/>';
+      g+='<path d="M '+(x-fw/2)+' '+(y-38)+' Q '+(x-fw/2)+' '+(y-64)+' '+(x+6)+' '+(y-62)+' Q '+(x+fw/2+8)+' '+(y-60)+' '+(x+fw/2+4)+' '+(y-42)+'" fill="none" stroke="'+line+'" stroke-width="9" stroke-linecap="round"/>';
+      g+='<path d="M '+(x-fw/2)+' '+(y-38)+' Q '+(x-fw/2)+' '+(y-64)+' '+(x+6)+' '+(y-62)+' Q '+(x+fw/2+8)+' '+(y-60)+' '+(x+fw/2+4)+' '+(y-42)+'" fill="none" stroke="'+skin+'" stroke-width="5" stroke-linecap="round"/>';
+    }else{ /* half */
+      g+='<rect x="'+(x-fw/2)+'" y="'+(y-len*.55)+'" width="'+fw+'" height="'+(len*.55+14)+'" rx="8" fill="'+skin+'" stroke="'+line+'" stroke-width="2.5"/>';
+    }
+    g+='</g>';
+    fingers+=g;
+  }
+  /* thumb variants (drawn relative to palm, left side) */
+  var thumb="";
+  function thumbRect(x,y,w,h,rot){
+    return '<g transform="rotate('+rot+' '+x+' '+y+')"><rect x="'+(x-w/2)+'" y="'+(y-h)+'" width="'+w+'" height="'+h+'" rx="9" fill="'+skin+'" stroke="'+line+'" stroke-width="2.5"/></g>';
+  }
+  switch(s.t){
+    case "side":   thumb=thumbRect(56,150,18,58,-8); break;
+    case "up":     thumb=thumbRect(54,148,18,66,-14); break;
+    case "out":    thumb=thumbRect(52,152,18,62,-78); break;
+    case "front":  thumb='<rect x="58" y="128" width="18" height="42" rx="9" fill="'+shade+'" stroke="'+line+'" stroke-width="2.5" transform="rotate(24 67 149)"/>'; break;
+    case "across": thumb='<rect x="62" y="104" width="66" height="19" rx="9" fill="'+skin+'" stroke="'+line+'" stroke-width="2.5" transform="rotate(-8 95 113)"/>'; break;
+    case "palm":   thumb='<path d="M 60 168 Q 92 150 118 158" fill="none" stroke="'+line+'" stroke-width="13" stroke-linecap="round"/><path d="M 60 168 Q 92 150 118 158" fill="none" stroke="'+shade+'" stroke-width="8" stroke-linecap="round"/>'; break;
+    case "between":thumb='<rect x="76" y="66" width="17" height="46" rx="8" fill="'+skin+'" stroke="'+line+'" stroke-width="2.5" transform="rotate(6 84 89)"/>'; break;
+    case "touch":  thumb='<path d="M 58 166 Q 44 112 74 88" fill="none" stroke="'+line+'" stroke-width="16" stroke-linecap="round"/><path d="M 58 166 Q 44 112 74 88" fill="none" stroke="'+skin+'" stroke-width="10" stroke-linecap="round"/>'; break;
+    case "curl":   thumb='<path d="M 60 170 Q 38 120 58 84" fill="none" stroke="'+line+'" stroke-width="16" stroke-linecap="round"/><path d="M 60 170 Q 38 120 58 84" fill="none" stroke="'+skin+'" stroke-width="10" stroke-linecap="round"/>'; break;
+    case "under":  thumb='<path d="M 62 178 Q 96 164 128 174" fill="none" stroke="'+line+'" stroke-width="14" stroke-linecap="round"/><path d="M 62 178 Q 96 164 128 174" fill="none" stroke="'+shade+'" stroke-width="9" stroke-linecap="round"/>'; break;
+    case "under2": thumb='<circle cx="86" cy="128" r="11" fill="'+skin+'" stroke="'+line+'" stroke-width="2.5"/>'; break;
+    case "under3": thumb='<circle cx="108" cy="128" r="11" fill="'+skin+'" stroke="'+line+'" stroke-width="2.5"/>'; break;
+    default:       thumb=thumbRect(56,150,18,54,-10);
+  }
+  var palm='<path d="M 58 118 L 58 186 Q 58 206 82 206 L 126 206 Q 148 206 148 184 L 148 118 Q 148 104 134 104 L 72 104 Q 58 104 58 118 Z" fill="'+skin+'" stroke="'+line+'" stroke-width="2.5"/>';
+  var wrist='<rect x="80" y="202" width="46" height="16" fill="'+shade+'" stroke="'+line+'" stroke-width="2"/>';
+  var motion="";
+  if(s.motion==="J"){
+    motion='<path d="M 168 60 L 168 130 Q 168 162 138 160" fill="none" stroke="#b45309" stroke-width="4" stroke-dasharray="7 6" marker-end="url(#arr'+(opts.uid||"")+')"/>';
+  }else if(s.motion==="Z"){
+    motion='<path d="M 128 34 L 178 34 L 132 78 L 182 78" fill="none" stroke="#b45309" stroke-width="4" stroke-dasharray="7 6"/>';
+  }
+  var defs='<defs><marker id="arr'+(opts.uid||"")+'" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#b45309"/></marker></defs>';
+  var rot = s.rot||0;
+  var inner = wrist+palm+thumb+fingers;
+  if(rot) inner='<g transform="rotate('+rot+' 103 130)">'+inner+'</g>';
+  return '<svg viewBox="0 0 200 220" role="img" aria-label="手形示意圖 '+esc(ch)+'">'+defs+inner+motion+'</svg>';
+}
+
+/* ---------- pure logic (tested) ---------- */
+function cleanWord(w){ return String(w==null?"":w).toUpperCase().replace(/[^A-Z0-9 ]/g,""); }
+function spellSequence(word){ return cleanWord(word).split(""); }
+function pickWord(rng){ rng=rng||Math.random; return WORDS[Math.floor(rng()*WORDS.length)]; }
+function makeQuiz(rng, pool){
+  rng=rng||Math.random; pool=pool||LETTERS;
+  var answer=pool[Math.floor(rng()*pool.length)];
+  var opts=[answer];
+  while(opts.length<4){
+    var c=pool[Math.floor(rng()*pool.length)];
+    if(opts.indexOf(c)<0) opts.push(c);
+  }
+  for(var i=opts.length-1;i>0;i--){ var j=Math.floor(rng()*(i+1)); var t=opts[i];opts[i]=opts[j];opts[j]=t; }
+  return {answer:answer, options:opts};
+}
+function scoreGuess(target, guess){
+  var t=cleanWord(target).replace(/ /g,""), g=cleanWord(guess).replace(/ /g,"");
+  var right=0;
+  for(var i=0;i<Math.min(t.length,g.length);i++) if(t[i]===g[i]) right++;
+  return {exact:t===g && t.length>0, right:right, total:t.length,
+          accuracy:t.length? right/t.length : 0};
+}
+function newStats(){ return {score:0,right:0,total:0,streak:0,best:0}; }
+function applyResult(stats, correct, points){
+  stats.total++;
+  if(correct){ stats.right++; stats.streak++; stats.score+=(points||10);
+    if(stats.streak>stats.best) stats.best=stats.streak; }
+  else stats.streak=0;
+  return stats;
+}
+
+/* ---------- UI ---------- */
+function $(id){return document.getElementById(id);}
+var store={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},
+           set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+var quizStats=store.get("fs-quiz",newStats());
+var recvStats=store.get("fs-recv",newStats());
+
+var tabs=$("tabs").querySelectorAll("button");
+tabs.forEach(function(b){ b.addEventListener("click",function(){
+  tabs.forEach(function(x){x.classList.toggle("on",x===b);});
+  ["learn","quiz","spell","receive"].forEach(function(n){
+    $("panel-"+n).classList.toggle("on",n===b.dataset.tab);});
+});});
+
+/* learn */
+var grid=$("learnGrid");
+LETTERS.concat(NUMBERS).forEach(function(ch){
+  var d=document.createElement("div"); d.className="cell"; d.dataset.ch=ch;
+  d.innerHTML=handSVG(ch,{uid:"g"+ch})+"<b>"+ch+"</b>";
+  d.addEventListener("click",function(){showDetail(ch);});
+  grid.appendChild(d);
+});
+function showDetail(ch){
+  $("detail").innerHTML=handSVG(ch,{uid:"d"})+
+    '<div><div class="big">'+ch+'</div><p>'+esc(SIGNS[ch].d)+'</p>'+
+    '<p class="note">示意圖為簡化繪製，實際手形請以真人示範為準。</p></div>';
+}
+showDetail("A");
+
+/* quiz */
+var curQuiz=null, quizLocked=false;
+function renderQuizStats(){
+  $("qScore").textContent=quizStats.score; $("qRight").textContent=quizStats.right;
+  $("qTotal").textContent=quizStats.total; $("qStreak").textContent=quizStats.streak;
+  $("qBest").textContent=quizStats.best;
+}
+function nextQuiz(){
+  curQuiz=makeQuiz(); quizLocked=false;
+  $("quizStage").innerHTML=handSVG(curQuiz.answer,{uid:"q"});
+  $("quizFb").textContent=""; $("quizFb").className="feedback";
+  var box=$("quizOpts"); box.innerHTML="";
+  curQuiz.options.forEach(function(o){
+    var b=document.createElement("button"); b.textContent=o;
+    b.addEventListener("click",function(){
+      if(quizLocked) return; quizLocked=true;
+      var correct=o===curQuiz.answer;
+      b.classList.add(correct?"right":"wrong");
+      if(!correct) box.querySelectorAll("button").forEach(function(x){
+        if(x.textContent===curQuiz.answer) x.classList.add("right");});
+      applyResult(quizStats,correct,10); store.set("fs-quiz",quizStats); renderQuizStats();
+      $("quizFb").textContent=correct?"✅ 答對了！這是 "+curQuiz.answer
+        :"❌ 這是 "+curQuiz.answer+"："+SIGNS[curQuiz.answer].d;
+      $("quizFb").className="feedback "+(correct?"ok":"bad");
+    });
+    box.appendChild(b);
+  });
+}
+$("btnQuizNext").addEventListener("click",nextQuiz);
+renderQuizStats(); nextQuiz();
+
+/* spell */
+var spellSeq=[], spellIdx=-1, spellTimer=null;
+function renderSpell(){
+  var word=cleanWord($("spellInput").value);
+  spellSeq=spellSequence(word);
+  $("spellLetters").innerHTML=spellSeq.map(function(c,i){
+    var cls=i===spellIdx?"cur":(i<spellIdx?"done":"");
+    return '<span class="'+cls+'">'+(c===" "?"␣":c)+'</span>';}).join("");
+  var cur=spellSeq[spellIdx];
+  $("spellStage").innerHTML=cur&&cur!==" "?handSVG(cur,{uid:"s"}):
+    '<svg viewBox="0 0 200 220"><text x="100" y="115" text-anchor="middle" font-size="30" fill="#9ca3af">'+(cur===" "?"（停頓）":"按播放")+'</text></svg>';
+}
+function stopSpell(){ if(spellTimer){clearInterval(spellTimer);spellTimer=null;$("btnSpellPlay").textContent="▶ 播放";} }
+$("btnSpellPlay").addEventListener("click",function(){
+  if(spellTimer){stopSpell();return;}
+  spellIdx=-1; renderSpell();
+  $("btnSpellPlay").textContent="⏸ 暫停";
+  spellTimer=setInterval(function(){
+    spellIdx++;
+    if(spellIdx>=spellSeq.length){stopSpell();spellIdx=spellSeq.length-1;renderSpell();return;}
+    renderSpell();
+  }, +$("spellSpeed").value);
+});
+$("btnSpellStep").addEventListener("click",function(){
+  stopSpell();
+  spellIdx=spellIdx+1>=spellSeq.length?0:spellIdx+1; renderSpell();
+});
+$("spellInput").addEventListener("input",function(){stopSpell();spellIdx=-1;renderSpell();});
+$("spellSpeed").addEventListener("input",function(){
+  $("spellSpeedVal").textContent="每字 "+(+this.value/1000).toFixed(1)+" 秒";});
+renderSpell();
+
+/* receive */
+var recvWord="", recvTimer=null, recvDone=false;
+function renderRecvStats(){
+  $("rScore").textContent=recvStats.score; $("rRight").textContent=recvStats.right;
+  $("rTotal").textContent=recvStats.total; $("rStreak").textContent=recvStats.streak;
+}
+$("recvStage").innerHTML='<svg viewBox="0 0 200 220"><text x="100" y="115" text-anchor="middle" font-size="30" fill="#9ca3af">準備好了嗎？</text></svg>';
+$("btnRecvStart").addEventListener("click",function(){
+  if(recvTimer) clearInterval(recvTimer);
+  recvWord=pickWord(); recvDone=false;
+  $("recvInput").value=""; $("recvFb").textContent="";
+  var seq=recvWord.split(""), i=-1;
+  recvTimer=setInterval(function(){
+    i++;
+    if(i>=seq.length){
+      clearInterval(recvTimer); recvTimer=null; recvDone=true;
+      $("recvStage").innerHTML='<svg viewBox="0 0 200 220"><text x="100" y="115" text-anchor="middle" font-size="30" fill="#0f766e">✍️ 寫下你看到的</text></svg>';
+      $("recvInput").focus(); return;
+    }
+    $("recvStage").innerHTML=handSVG(seq[i],{uid:"r"});
+  }, +$("recvSpeed").value);
+});
+function checkRecv(){
+  if(!recvWord||!recvDone){ $("recvFb").textContent="請先開始並看完拼字。"; $("recvFb").className="feedback bad"; return; }
+  var r=scoreGuess(recvWord,$("recvInput").value);
+  applyResult(recvStats,r.exact, r.exact? 10+recvWord.length*2 : 0);
+  store.set("fs-recv",recvStats); renderRecvStats();
+  $("recvFb").textContent=r.exact? "✅ 完全正確："+recvWord
+    : "❌ 正確答案是 "+recvWord+"（你答對 "+r.right+" / "+r.total+" 個字母位置）";
+  $("recvFb").className="feedback "+(r.exact?"ok":"bad");
+  recvDone=false;
+}
+$("btnRecvCheck").addEventListener("click",checkRecv);
+$("recvInput").addEventListener("keydown",function(e){if(e.key==="Enter")checkRecv();});
+$("recvSpeed").addEventListener("input",function(){
+  $("recvSpeedVal").textContent="每字 "+(+this.value/1000).toFixed(1)+" 秒";});
+renderRecvStats();
+
+window.__app={SIGNS:SIGNS,LETTERS:LETTERS,NUMBERS:NUMBERS,WORDS:WORDS,
+  handSVG:handSVG,cleanWord:cleanWord,spellSequence:spellSequence,
+  makeQuiz:makeQuiz,scoreGuess:scoreGuess,newStats:newStats,
+  applyResult:applyResult,pickWord:pickWord,
+  getQuiz:function(){return curQuiz;}};
+</script>
+</body>
+</html>
